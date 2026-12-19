@@ -1,0 +1,16 @@
+{
+  "name": "生活費・割り勘",
+  "short_name": "家計簿",
+  "start_url": "/kakeibo/",
+  "scope": "/kakeibo/",
+  "display": "standalone",
+  "background_color": "#f6f5f2",
+  "theme_color": "#d4af37",
+  "icons": [
+    {
+      "src": "apple-touch-icon.JPEG",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
