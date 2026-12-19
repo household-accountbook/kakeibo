@@ -4,23 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="theme-color" content="#10b981">
-  <title>レコペイ風 家計簿</title>
+  <meta name="theme-color" content="#d4af37">
+  <title>生活費・割り勘（Drive保存版）</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
-      --bg: #f4f6f5;
+      --bg: #f6f5f2;
       --card: #ffffff;
-      --text: #14201b;
-      --muted: #64746d;
-      --line: #e3e9e6;
-      --primary: #10b981;
-      --primary-dark: #059669;
-      --primary-soft: #ecfdf5;
-      --income: #0284c7;
-      --danger: #ef4444;
-      --radius: 18px;
+      --text: #1f2328;
+      --muted: #7c828a;
+      --line: #eceae4;
+      --gold: #d8b24c;
+      --gold-soft: #fbf6e6;
+      --shadow: 0 4px 16px rgba(24, 24, 27, 0.05);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -28,665 +24,800 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 104px;
+      padding-bottom: 110px;
     }
-    .app { max-width: 540px; margin: 0 auto; padding: 14px 14px 24px; }
+    .wrap { max-width: 540px; margin: 0 auto; padding: 14px 16px 28px; }
 
-    /* Header / Summary */
-    .hero {
-      background: linear-gradient(145deg, #10b981 0%, #059669 100%);
-      color: #fff;
-      border-radius: 24px;
-      padding: 18px 18px 20px;
-      box-shadow: 0 10px 24px rgba(5, 150, 105, 0.22);
-    }
-    .month-bar {
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
-    .month-btn {
-      background: rgba(255,255,255,0.2);
-      border: 0;
-      color: #fff;
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      font-size: 18px;
-      cursor: pointer;
+    .icon-circle {
+      width: 42px; height: 42px; border-radius: 999px;
+      border: 0; background: var(--card); box-shadow: var(--shadow);
+      font-size: 18px; cursor: pointer; color: var(--text);
     }
-    .month-title { font-weight: 700; font-size: 16px; letter-spacing: 0.02em; }
-    .hero-label { font-size: 12px; opacity: 0.9; }
-    .hero-amount { font-size: 34px; font-weight: 800; margin: 2px 0 12px; letter-spacing: -0.02em; }
-    .hero-sub {
-      display: flex;
-      gap: 10px;
-      font-size: 13px;
-    }
-    .pill {
-      background: rgba(255,255,255,0.18);
-      padding: 6px 10px;
-      border-radius: 999px;
-      flex: 1;
-      text-align: center;
-    }
-
-    /* Tabs */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: var(--card);
-      padding: 5px;
-      border-radius: 16px;
-      margin: 14px 0;
-      border: 1px solid var(--line);
-    }
-    .tab-btn {
-      border: 0;
-      background: transparent;
-      padding: 9px 6px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 14px;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--primary-soft);
-      color: var(--primary-dark);
-    }
+    .page-title { font-size: 18px; font-weight: 800; }
 
     .card {
       background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 14px;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
       margin-bottom: 12px;
     }
-    .card h3 { margin: 0 0 10px; font-size: 15px; }
-
-    /* Day groups */
-    .day-group { margin-bottom: 12px; }
-    .day-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--muted);
-      font-weight: 700;
-      padding: 0 4px 6px;
-    }
-    .tx-row {
+    .event-card {
       display: flex;
       align-items: center;
-      gap: 12px;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 12px;
-      margin-bottom: 8px;
+      gap: 14px;
+      cursor: pointer;
     }
-    .cat-badge {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      font-size: 20px;
-      background: var(--primary-soft);
+    .event-icon {
+      width: 44px; height: 34px; border-radius: 8px;
+      background: #e6efe6; display: grid; place-items: center; font-size: 20px;
       flex-shrink: 0;
     }
-    .tx-main { flex: 1; min-width: 0; }
-    .tx-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .tx-amount { font-weight: 800; font-size: 15px; }
-    .tx-amount.income { color: var(--income); }
-    .del-btn {
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font-size: 18px;
-      cursor: pointer;
-      padding: 4px 6px;
-    }
+    .event-title { font-size: 17px; font-weight: 800; }
+    .event-range { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .member-badge { color: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; }
 
-    /* Analytics */
-    .chart-wrap { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
-    .donut {
-      width: 112px;
-      height: 112px;
-      border-radius: 50%;
-      background: conic-gradient(var(--line) 0% 100%);
-      position: relative;
-      flex-shrink: 0;
+    .event-hero-title { font-size: 26px; font-weight: 800; margin: 6px 0 4px; display: flex; align-items: center; gap: 8px; }
+    .action-strip {
+      display: flex; justify-content: space-between; gap: 8px;
+      padding: 12px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
     }
-    .donut::after {
-      content: "";
-      position: absolute;
-      inset: 22px;
-      border-radius: 50%;
-      background: var(--card);
+    .action-btn {
+      flex: 1; border: 0; background: transparent; color: var(--text);
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 6px 4px;
     }
-    .bar-row { margin-bottom: 10px; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-    .bar-track { height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; }
+    .filter-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; gap: 8px;
+    }
+    .filter-pill {
+      border: 1px solid #d6d4ce; background: var(--card); border-radius: 999px;
+      padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .filter-pill.active { border-color: var(--gold); background: var(--gold-soft); }
+    .sum-text { font-size: 16px; font-weight: 800; }
 
-    /* Inputs & Drive */
-    input[type="text"], input[type="number"], input[type="date"] {
-      width: 100%;
-      padding: 11px 12px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      font-size: 16px;
-      background: #fff;
-      color: var(--text);
-      margin-bottom: 8px;
+    .day-label { font-size: 14px; font-weight: 700; color: #5b6066; margin: 16px 0 8px; }
+    .tx-card {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card); border-radius: 16px; padding: 14px;
+      box-shadow: var(--shadow); margin-bottom: 10px; cursor: pointer;
     }
-    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .btn {
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--text);
-      padding: 11px 10px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    .status {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--bg);
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .tx-icon { font-size: 28px; width: 38px; text-align: center; flex-shrink: 0; }
+    .tx-body { flex: 1; min-width: 0; }
+    .tx-title { font-size: 17px; font-weight: 800; }
+    .tx-memo { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-right { text-align: right; }
+    .tx-amount { font-size: 18px; font-weight: 800; }
+    .tx-who { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
-    /* Bottom FAB */
-    .fab-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(244,246,245,0.98) 70%, rgba(244,246,245,0));
-      display: flex;
-      justify-content: center;
+    .fab-plus {
+      position: fixed; right: 20px; bottom: calc(84px + env(safe-area-inset-bottom));
+      width: 60px; height: 60px; border-radius: 999px; border: 0;
+      background: var(--gold); color: #fff; font-size: 32px; font-weight: 500;
+      box-shadow: 0 10px 22px rgba(180, 142, 42, 0.35); cursor: pointer; z-index: 20;
     }
-    .fab {
-      width: 100%;
-      max-width: 508px;
-      border: 0;
-      border-radius: 999px;
-      background: var(--primary);
-      color: #fff;
-      font-size: 16px;
-      font-weight: 800;
-      padding: 14px 20px;
-      box-shadow: 0 10px 24px rgba(5, 150, 105, 0.3);
-      cursor: pointer;
+    .bottom-dock {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      background: var(--card); border-radius: 999px; padding: 6px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.12);
+      display: flex; gap: 4px; z-index: 25;
     }
+    .dock-btn {
+      border: 0; background: transparent; padding: 10px 24px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer;
+    }
+    .dock-btn.active { background: var(--gold-soft); color: #8d6b13; }
 
-    /* Bottom Sheet */
-    .sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.42);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 40;
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.38);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
     }
-    .sheet-backdrop.open { display: flex; }
+    .modal-bg.open { display: flex; }
     .sheet {
-      width: 100%;
-      max-width: 540px;
-      background: var(--card);
-      border-radius: 24px 24px 0 0;
-      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
-      max-height: 92vh;
-      overflow-y: auto;
+      width: 100%; max-width: 540px; max-height: 94vh; overflow-y: auto;
+      background: var(--bg); border-radius: 24px 24px 0 0;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
     }
-    .seg {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 12px;
-      margin-bottom: 12px;
+    .sheet-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
     }
-    .seg button {
-      border: 0;
-      background: transparent;
-      padding: 8px;
-      border-radius: 9px;
-      font-weight: 700;
-      cursor: pointer;
+    .admin-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--card); padding: 4px; border-radius: 14px; margin-bottom: 12px;
     }
-    .seg button.active { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    .admin-tab {
+      border: 0; background: transparent; padding: 9px; border-radius: 10px;
+      font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer;
+    }
+    .admin-tab.active { background: var(--gold-soft); color: #8d6b13; }
+    .guide-steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; }
+    .guide-steps li { margin-bottom: 8px; }
+    .meta-box {
+      background: var(--bg); border-radius: 12px; padding: 10px 12px;
+      font-size: 12px; margin-bottom: 10px; word-break: break-all;
+    }
+    .meta-label { color: var(--muted); font-weight: 700; margin-bottom: 2px; }
+    .ai-banner {
+      border: 0; width: 100%; border-radius: 16px; padding: 14px;
+      color: #fff; font-weight: 800; font-size: 15px;
+      background: linear-gradient(90deg, #5b9cf6 0%, #c06c9d 55%, #ef5a6f 100%);
+      margin-bottom: 4px; cursor: pointer;
+    }
+    .ai-sub { text-align: center; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+    .form-group { background: var(--card); border-radius: 16px; overflow: hidden; margin-bottom: 12px; }
+    .form-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--line); gap: 12px;
+    }
+    .form-row:last-child { border-bottom: 0; }
+    .form-row label { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .form-row input, .form-row select {
+      border: 0; background: transparent; text-align: right;
+      font-size: 15px; color: var(--text); width: 100%; outline: none;
+    }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 16px 14px; }
+    .check-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px; border-radius: 10px; background: var(--bg);
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
     .cat-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+      padding: 8px 12px 14px;
     }
-    .cat-chip {
-      border: 1px solid var(--line);
-      background: #fff;
-      border-radius: 14px;
-      padding: 8px 4px;
-      text-align: center;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 700;
+    .cat-item {
+      border: 1.5px solid transparent; background: transparent; border-radius: 12px;
+      padding: 8px 2px; text-align: center; cursor: pointer; font-size: 11px; color: var(--muted);
     }
-    .cat-chip.active {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-      color: var(--primary-dark);
+    .cat-item.active { border-color: var(--gold); background: var(--gold-soft); color: var(--text); font-weight: 800; }
+    .cat-item span { display: block; font-size: 26px; margin-bottom: 3px; }
+    .submit-gold {
+      width: 100%; border: 0; border-radius: 14px; padding: 15px;
+      background: var(--gold); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer;
     }
-    .cat-chip span { display: block; font-size: 20px; margin-bottom: 2px; }
-    .amount-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border: 2px solid var(--primary);
-      border-radius: 14px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
-      background: var(--primary-soft);
+    .btn-lite {
+      border: 1px solid var(--line); background: var(--card); border-radius: 12px;
+      padding: 10px 12px; font-weight: 700; font-size: 14px; cursor: pointer;
     }
-    .amount-display { font-size: 28px; font-weight: 800; color: var(--primary-dark); }
-    .keypad {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
+    .settlement-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px;
     }
-    .key {
-      border: 1px solid var(--line);
-      background: var(--bg);
-      border-radius: 12px;
-      padding: 13px 0;
-      font-size: 18px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 14px; }
+    .settlement-item:last-child { border-bottom: 0; }
+    .muted { color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <section class="hero">
-      <div class="month-bar">
-        <button class="month-btn" id="prevMonth" type="button" aria-label="前月">‹</button>
-        <div class="month-title" id="monthLabel">2026年12月</div>
-        <button class="month-btn" id="nextMonth" type="button" aria-label="翌月">›</button>
+  <div class="wrap">
+    <section id="viewEvents">
+      <div class="topbar">
+        <button class="icon-circle" id="openSyncFromEvents" type="button" title="管理者・連携">☰</button>
+        <div class="page-title">イベント一覧</div>
+        <button class="icon-circle" id="newEventBtn" type="button" style="background:var(--gold);color:#fff;font-size:24px;">＋</button>
       </div>
-      <div class="hero-label">今月の支出</div>
-      <div class="hero-amount" id="monthExpense">¥0</div>
-      <div class="hero-sub">
-        <div class="pill" id="monthIncome">収入 ¥0</div>
-        <div class="pill" id="monthBalance">収支 ¥0</div>
-      </div>
+      <div class="muted" style="margin-bottom:10px;font-weight:700;">🏃 進行中</div>
+      <div id="eventList"></div>
     </section>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="list" type="button">履歴</button>
-      <button class="tab-btn" data-tab="stats" type="button">分析</button>
-      <button class="tab-btn" data-tab="drive" type="button">連携</button>
+    <section id="viewDetail" style="display:none;">
+      <div class="topbar">
+        <button class="icon-circle" id="backToEvents" type="button">‹</button>
+        <button class="icon-circle" id="openSyncFromDetail" type="button" title="管理者・連携">☁</button>
+      </div>
+      <div class="event-hero-title"><span id="detailIcon">💴</span><span id="detailTitle">生活費</span></div>
+      <div class="event-range" id="detailRange"></div>
+      <div class="action-strip">
+        <button class="action-btn" id="editMembersBtn" type="button">⚙ メンバー</button>
+        <button class="action-btn" id="showDetailTab" type="button">📄 履歴</button>
+        <button class="action-btn" id="showStatsTab" type="button">📊 分析</button>
+        <button class="action-btn" id="showSettleTab" type="button">🧮 精算</button>
+      </div>
+
+      <div id="detailHistory">
+        <div class="filter-row">
+          <button class="filter-pill" id="filterPayerBtn" type="button">☷ フィルター: 全員</button>
+          <div class="sum-text" id="detailTotal">合計：¥0</div>
+        </div>
+        <div id="txList"></div>
+      </div>
+
+      <div id="detailStats" style="display:none;">
+        <div class="card">
+          <h3 style="margin:0 0 12px;">カテゴリ別 支出</h3>
+          <div id="statsBars"></div>
+        </div>
+      </div>
+
+      <div id="detailSettle" style="display:none;">
+        <div class="card">
+          <h3 style="margin:0 0 8px;">メンバー別 立て替え集計</h3>
+          <div id="payerSummary"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 8px;">精算プラン（均等割り基準）</h3>
+          <div id="transferPlan"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <button class="fab-plus" id="fabAddTx" type="button" style="display:none;" aria-label="記録を追加">＋</button>
+
+  <div class="bottom-dock" id="bottomDock" style="display:none;">
+    <button class="dock-btn active" data-dock="history" type="button">＄ 割り勘</button>
+    <button class="dock-btn" data-dock="checklist" type="button">☰ チェックリスト</button>
+  </div>
+
+  <div class="modal-bg" id="checklistModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <strong>チェックリスト</strong>
+        <button class="icon-circle" id="closeChecklist" type="button">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input id="checkInput" type="text" placeholder="買うもの・やること" style="flex:1;padding:12px;border:0;border-radius:12px;background:#fff;font-size:15px;">
+        <button class="submit-gold" id="addCheckBtn" type="button" style="width:auto;padding:0 18px;">追加</button>
+      </div>
+      <div class="card" id="checkListItems"></div>
     </div>
-
-    <main id="tab-list"></main>
-
-    <section id="tab-stats" style="display:none;">
-      <div class="card">
-        <h3>カテゴリ別 支出内訳</h3>
-        <div class="chart-wrap">
-          <div class="donut" id="donut"></div>
-          <div style="flex:1;" id="statsSummary"></div>
-        </div>
-        <div id="bars"></div>
-      </div>
-    </section>
-
-    <section id="tab-drive" style="display:none;">
-      <div class="card">
-        <h3>Googleドライブ連携（appDataFolder）</h3>
-        <input id="clientId" type="text" placeholder="クライアントIDを貼り付け">
-        <div class="btn-grid">
-          <button class="btn" id="connect" type="button">接続</button>
-          <button class="btn primary" id="save" type="button">保存</button>
-          <button class="btn" id="load" type="button">復元</button>
-        </div>
-        <div class="status" id="status">未接続</div>
-      </div>
-      <div class="card">
-        <h3>バックアップ（JSON）</h3>
-        <div class="btn-grid" style="grid-template-columns: 1fr 1fr;">
-          <button class="btn" id="exportJson" type="button">書き出し</button>
-          <button class="btn" id="importJsonBtn" type="button">読み込み</button>
-        </div>
-        <input id="importFile" type="file" accept="application/json" style="display:none;">
-      </div>
-    </section>
   </div>
 
-  <div class="fab-bar">
-    <button class="fab" id="openSheet" type="button">＋ 記録する</button>
+  <div class="modal-bg" id="txModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <button class="icon-circle" id="closeTxModal" type="button">✕</button>
+        <strong>支払い記録作成</strong>
+        <span style="width:42px;"></span>
+      </div>
+
+      <button class="ai-banner" id="aiReceiptBtn" type="button">［＝］ AIレシート読み取り（準備中）</button>
+      <div class="ai-sub">※ 静的サイト版のため画像添付プレビューのみ対応</div>
+
+      <div class="form-group">
+        <div class="form-row">
+          <label for="txTitle">タイトル</label>
+          <input id="txTitle" type="text" placeholder="タイトルを入力...">
+        </div>
+        <div class="form-row">
+          <label for="txAmount">料金</label>
+          <input id="txAmount" type="number" inputmode="numeric" placeholder="¥ タップして入力...">
+        </div>
+        <div class="form-row">
+          <label for="txPayer">支払った人</label>
+          <select id="txPayer"></select>
+        </div>
+        <div class="form-row" style="border-bottom:0;">
+          <label>支払い対象者</label>
+          <button type="button" id="toggleAllTargets" style="border:0;background:none;color:#b88e2a;font-weight:700;cursor:pointer;">全員を選択解除</button>
+        </div>
+        <div class="checks" id="targetChecks"></div>
+      </div>
+
+      <div class="form-group">
+        <div class="form-row">
+          <label for="txDate">日付</label>
+          <input id="txDate" type="date">
+        </div>
+        <div class="form-row">
+          <label for="txMemo">メモ</label>
+          <input id="txMemo" type="text" placeholder="メモを入力...">
+        </div>
+        <div class="form-row" style="border-bottom:0;">
+          <label>カテゴリ</label>
+          <span class="muted">選択</span>
+        </div>
+        <div class="cat-grid" id="catGrid"></div>
+      </div>
+
+      <button class="submit-gold" id="saveTxBtn" type="button">支払い記録を作成</button>
+    </div>
   </div>
 
-  <div class="sheet-backdrop" id="sheetBackdrop">
-    <div class="sheet" role="dialog" aria-modal="true">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="font-size:16px;">記録を追加</strong>
-        <button class="del-btn" id="closeSheet" type="button">✕</button>
+  <div class="modal-bg" id="eventModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <button class="icon-circle" id="closeEventModal" type="button">✕</button>
+        <strong>イベント作成</strong>
+        <span style="width:42px;"></span>
       </div>
-      <div class="seg">
-        <button type="button" class="active" data-type="expense">支出</button>
-        <button type="button" data-type="income">収入</button>
+      <div class="form-group">
+        <div class="form-row">
+          <label for="evTitle">名前</label>
+          <input id="evTitle" type="text" placeholder="例：生活費（2027年1月）">
+        </div>
+        <div class="form-row">
+          <label for="evStart">開始日</label>
+          <input id="evStart" type="date">
+        </div>
+        <div class="form-row">
+          <label for="evEnd">終了日</label>
+          <input id="evEnd" type="date">
+        </div>
+        <div class="form-row">
+          <label for="evMembers">メンバー（カンマ区切り）</label>
+          <input id="evMembers" type="text" value="翔太郎, あゆみ">
+        </div>
       </div>
-      <div class="cat-grid" id="catGrid"></div>
-      <div class="amount-box">
-        <span style="font-size:13px; color:var(--primary-dark); font-weight:700;">金額</span>
-        <span class="amount-display" id="amountDisplay">¥0</span>
+      <button class="submit-gold" id="saveEventBtn" type="button">作成する</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="syncModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <button class="icon-circle" id="closeSyncModal" type="button">✕</button>
+        <strong>管理者ページ</strong>
+        <span style="width:42px;"></span>
       </div>
-      <div class="keypad" id="keypad"></div>
-      <input id="dateInput" type="date">
-      <input id="memoInput" type="text" placeholder="メモ（例：スーパー、昼ごはん）">
-      <button class="btn primary" id="submitTx" type="button" style="width:100%; padding:13px;">保存して一覧に追加</button>
+
+      <div class="admin-tabs">
+        <button class="admin-tab active" id="adminTabDrive" type="button">ドライブ連携</button>
+        <button class="admin-tab" id="adminTabGuide" type="button">コード更新手順</button>
+      </div>
+
+      <div id="adminPanelDrive">
+        <div class="card">
+          <div class="muted" style="margin-bottom:8px;">appDataFolder（kakeibo_backup.json）</div>
+          <input id="clientId" type="text" placeholder="クライアントIDを貼り付け" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;font-size:15px;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            <button class="btn-lite" id="connectDriveBtn" type="button">接続</button>
+            <button class="submit-gold" id="saveDriveBtn" type="button" style="padding:10px;font-size:14px;">保存</button>
+            <button class="btn-lite" id="loadDriveBtn" type="button">復元</button>
+          </div>
+          <div class="muted" id="driveStatus" style="margin-top:10px;">未接続</div>
+        </div>
+      </div>
+
+      <div id="adminPanelGuide" style="display:none;">
+        <div class="card">
+          <div class="meta-box">
+            <div class="meta-label">対象リポジトリ</div>
+            <div id="repoUrlText">https://github.com/household-accountbook/kakeibo</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">公開URL</div>
+            <div>https://household-accountbook.github.io/kakeibo/</div>
+          </div>
+          <div class="meta-box">
+            <div class="meta-label">クライアントID控え</div>
+            <div id="clientIdRefText">60924034202-ijmsguub...</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+            <a class="btn-lite" href="https://github.com/household-accountbook/kakeibo" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;color:var(--text);">GitHubを開く</a>
+            <button class="btn-lite" id="copyRepoBtn" type="button">リポジトリURLをコピー</button>
+          </div>
+          <ol class="guide-steps">
+            <li><strong>GitHubを開く</strong>（上のボタン、または <code>github.com</code> から <code>household-accountbook</code> を選択）。</li>
+            <li>リポジトリ一覧から <strong><code>kakeibo</code></strong> を開く。</li>
+            <li>ファイル一覧から <strong><code>index.html</code></strong> を選択する。</li>
+            <li>右上の <strong>鉛筆アイコン（Edit）</strong> を押して、中身を全選択→削除し、新しいHTMLを貼り付ける。</li>
+            <li><strong>Commit changes...</strong> → <strong>Commit changes</strong> で <code>main</code> に保存する。</li>
+            <li>1〜2分待ってから公開URLを再読み込みし、管理者ページの「ドライブ連携」から保存・復元を確認する。</li>
+          </ol>
+          <div class="muted" id="guideCopyStatus" style="margin-top:8px;"></div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
     const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
     const FILE_NAME = 'kakeibo_backup.json';
+    const REPO_URL = 'https://github.com/household-accountbook/kakeibo';
 
-    const CATEGORIES = {
-      expense: [
-        { id: 'food', label: '食費', icon: '🥗', color: '#10b981' },
-        { id: 'daily', label: '日用品', icon: '🧴', color: '#3b82f6' },
-        { id: 'transport', label: '交通', icon: '🚃', color: '#8b5cf6' },
-        { id: 'cafe', label: 'カフェ', icon: '☕', color: '#f59e0b' },
-        { id: 'pet', label: 'ペット', icon: '🐾', color: '#ec4899' },
-        { id: 'home', label: '住居光熱', icon: '🏠', color: '#06b6d4' },
-        { id: 'medical', label: '医療', icon: '🩺', color: '#ef4444' },
-        { id: 'other', label: 'その他', icon: '📝', color: '#64748b' },
-      ],
-      income: [
-        { id: 'salary', label: '給与', icon: '💴', color: '#0284c7' },
-        { id: 'bonus', label: '臨時', icon: '🎁', color: '#10b981' },
-      ]
-    };
-
-    let token = null;
-    let currentType = 'expense';
-    let currentCat = 'food';
-    let amountStr = '';
-    const now = new Date();
-    let viewYear = now.getFullYear();
-    let viewMonth = now.getMonth(); // 0-11
+    const CATEGORIES = [
+      { id: 'housing', label: '家賃・光熱費', icon: '🏠' },
+      { id: 'grocery', label: '食材費', icon: '🥦' },
+      { id: 'eating', label: '外食', icon: '🍔' },
+      { id: 'conv', label: 'コンビニ', icon: '🏪' },
+      { id: 'daily', label: '日用品', icon: '🧻' },
+      { id: 'zakka', label: '雑貨', icon: '🧵' },
+      { id: 'clothes', label: '衣類', icon: '👕' },
+      { id: 'car', label: 'レンタカー', icon: '🚗' },
+      { id: 'transport', label: '交通費', icon: '🚄' },
+      { id: 'date', label: 'デート', icon: '🎟️' },
+      { id: 'misc', label: '雑費', icon: '✍️' },
+      { id: 'hobby', label: '趣味', icon: '📦' },
+      { id: 'medical', label: '病院', icon: '💊' },
+      { id: 'activity', label: '活動費', icon: '🎾' },
+      { id: 'carry', label: '前月繰越金', icon: '💴' },
+    ];
 
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
 
-    function normalizeItems(raw) {
-      if (!Array.isArray(raw)) return [];
-      return raw.map((it, idx) => ({
-        id: it.id || `${Date.now()}_${idx}`,
-        type: it.type === 'income' ? 'income' : 'expense',
-        category: it.category || 'other',
-        date: /^\d{4}-\d{2}-\d{2}$/.test(it.date || '') ? it.date : todayStr(),
-        memo: String(it.memo || '').trim() || '記録',
-        amount: Math.abs(Number(it.amount) || 0)
-      }));
+    function defaultStore() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth()+1).padStart(2,'0');
+      const lastDay = new Date(y, now.getMonth()+1, 0).getDate();
+      return {
+        events: [
+          {
+            id: 'ev_current',
+            title: `生活費（${y}年${now.getMonth()+1}月）`,
+            start: `${y}-${m}-01`,
+            end: `${y}-${m}-${String(lastDay).padStart(2,'0')}`,
+            members: ['翔太郎', 'あゆみ'],
+            checklist: []
+          }
+        ],
+        payments: []
+      };
     }
 
-    let items = normalizeItems(JSON.parse(localStorage.getItem('kakeibo_items') || '[]'));
+    function migrateStore(raw) {
+      if (raw && Array.isArray(raw.events) && Array.isArray(raw.payments)) return raw;
+      const base = defaultStore();
+      if (Array.isArray(raw) && raw.length) {
+        base.payments = raw.map((it, i) => ({
+          id: it.id || `legacy_${i}`,
+          eventId: base.events[0].id,
+          title: it.memo || '記録',
+          amount: Number(it.amount) || 0,
+          payer: '翔太郎',
+          targets: ['翔太郎', 'あゆみ'],
+          date: it.date || todayStr(),
+          memo: '',
+          category: it.category || 'grocery'
+        }));
+      }
+      return base;
+    }
+
+    let store = migrateStore(JSON.parse(localStorage.getItem('kakeibo_store') || 'null'));
+    let activeEventId = store.events[0]?.id || null;
+    let payerFilter = 'ALL';
+    let selectedCat = 'grocery';
+    let token = null;
 
     const clientIdEl = document.getElementById('clientId');
-    clientIdEl.value = localStorage.getItem('kakeibo_client_id') || '';
+    const savedCid = localStorage.getItem('kakeibo_client_id') || '';
+    clientIdEl.value = savedCid;
+    document.getElementById('clientIdRefText').textContent = savedCid || '60924034202-ijmsguub...';
     clientIdEl.addEventListener('change', () => {
-      localStorage.setItem('kakeibo_client_id', clientIdEl.value.trim());
+      const v = clientIdEl.value.trim();
+      localStorage.setItem('kakeibo_client_id', v);
+      document.getElementById('clientIdRefText').textContent = v || '60924034202-ijmsguub...';
     });
-
-    const setStatus = (msg) => { document.getElementById('status').textContent = msg; };
+    const setDriveStatus = (msg) => { document.getElementById('driveStatus').textContent = msg; };
     const yen = (n) => `¥${Number(n || 0).toLocaleString('ja-JP')}`;
-    const findCat = (type, id) => (CATEGORIES[type] || CATEGORIES.expense).find(c => c.id === id) || CATEGORIES.expense[7];
+    const catOf = (id) => CATEGORIES.find(c => c.id === id) || CATEGORIES[1];
 
-    function persistLocal() {
-      localStorage.setItem('kakeibo_items', JSON.stringify(items));
+    function saveLocal() {
+      localStorage.setItem('kakeibo_store', JSON.stringify(store));
+      localStorage.setItem('kakeibo_items', JSON.stringify(store.payments));
     }
 
-    function renderAll() {
-      persistLocal();
-      const prefix = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}`;
-      const monthItems = items.filter(it => it.date.startsWith(prefix));
-      const expense = monthItems.filter(it => it.type === 'expense').reduce((s, it) => s + it.amount, 0);
-      const income = monthItems.filter(it => it.type === 'income').reduce((s, it) => s + it.amount, 0);
+    function renderEvents() {
+      saveLocal();
+      document.getElementById('viewEvents').style.display = '';
+      document.getElementById('viewDetail').style.display = 'none';
+      document.getElementById('fabAddTx').style.display = 'none';
+      document.getElementById('bottomDock').style.display = 'none';
 
-      document.getElementById('monthLabel').textContent = `${viewYear}年${viewMonth+1}月`;
-      document.getElementById('monthExpense').textContent = yen(expense);
-      document.getElementById('monthIncome').textContent = `収入 ${yen(income)}`;
-      const bal = income - expense;
-      document.getElementById('monthBalance').textContent = `収支 ${bal >= 0 ? '+' : '-'}${yen(Math.abs(bal))}`;
-
-      renderList(monthItems);
-      renderStats(monthItems, expense);
+      const list = document.getElementById('eventList');
+      list.innerHTML = '';
+      store.events.forEach(ev => {
+        const card = document.createElement('div');
+        card.className = 'card event-card';
+        card.innerHTML = `
+          <div class="event-icon">💴</div>
+          <div style="flex:1;">
+            <div class="event-title">${esc(ev.title)}</div>
+            <div class="event-range">${ev.start.replaceAll('-','.')} 〜 ${ev.end.replaceAll('-','.')}</div>
+          </div>
+          <div class="member-badge">👤 ${ev.members.length}</div>
+        `;
+        card.addEventListener('click', () => { activeEventId = ev.id; payerFilter = 'ALL'; renderDetail(); });
+        list.appendChild(card);
+      });
     }
 
-    function renderList(monthItems) {
-      const container = document.getElementById('tab-list');
-      if (!monthItems.length) {
-        container.innerHTML = '<div class="card empty">この月の記録はまだありません。<br>下の「＋ 記録する」から追加できます。</div>';
-        return;
-      }
-      const sorted = [...monthItems].sort((a, b) => b.date.localeCompare(a.date));
-      const groups = new Map();
-      sorted.forEach(it => {
-        if (!groups.has(it.date)) groups.set(it.date, []);
-        groups.get(it.date).push(it);
+    function renderDetail() {
+      const ev = store.events.find(e => e.id === activeEventId) || store.events[0];
+      if (!ev) return renderEvents();
+      saveLocal();
+
+      document.getElementById('viewEvents').style.display = 'none';
+      document.getElementById('viewDetail').style.display = '';
+      document.getElementById('fabAddTx').style.display = '';
+      document.getElementById('bottomDock').style.display = 'flex';
+
+      document.getElementById('detailTitle').textContent = ev.title;
+      document.getElementById('detailRange').textContent = `${ev.start.replaceAll('-','.')} 〜 ${ev.end.replaceAll('-','.')}`;
+
+      const allTx = store.payments.filter(p => p.eventId === ev.id);
+      const filtered = payerFilter === 'ALL' ? allTx : allTx.filter(p => p.payer === payerFilter);
+      const sum = filtered.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+      document.getElementById('filterPayerBtn').textContent = `☷ フィルター: ${payerFilter === 'ALL' ? '全員' : payerFilter}`;
+      document.getElementById('filterPayerBtn').classList.toggle('active', payerFilter !== 'ALL');
+      document.getElementById('detailTotal').textContent = `合計：${yen(sum)}`;
+
+      const grouped = new Map();
+      [...filtered].sort((a,b) => b.date.localeCompare(a.date)).forEach(p => {
+        if (!grouped.has(p.date)) grouped.set(p.date, []);
+        grouped.get(p.date).push(p);
       });
 
-      container.innerHTML = '';
-      groups.forEach((arr, date) => {
-        const dayExp = arr.filter(x => x.type === 'expense').reduce((s, x) => s + x.amount, 0);
-        const groupEl = document.createElement('div');
-        groupEl.className = 'day-group';
-        groupEl.innerHTML = `<div class="day-head"><span>${date}</span><span>支出 ${yen(dayExp)}</span></div>`;
-        arr.forEach(it => {
-          const cat = findCat(it.type, it.category);
+      const txList = document.getElementById('txList');
+      txList.innerHTML = grouped.size ? '' : '<div class="card muted" style="text-align:center;">記録がありません。右下の「＋」から追加してください。</div>';
+      grouped.forEach((arr, date) => {
+        const dLabel = document.createElement('div');
+        dLabel.className = 'day-label';
+        dLabel.textContent = date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$1年$2月$3日');
+        txList.appendChild(dLabel);
+
+        arr.forEach(p => {
+          const cat = catOf(p.category);
           const row = document.createElement('div');
-          row.className = 'tx-row';
+          row.className = 'tx-card';
           row.innerHTML = `
-            <div class="cat-badge">${cat.icon}</div>
-            <div class="tx-main">
-              <div class="tx-title">${escapeHtml(it.memo)}</div>
-              <div class="tx-meta">${cat.label}</div>
+            <div class="tx-icon">${cat.icon}</div>
+            <div class="tx-body">
+              <div class="tx-title">${esc(p.title)}</div>
+              <div class="tx-memo">${esc(p.memo || cat.label)}</div>
             </div>
-            <div class="tx-amount ${it.type}">${it.type === 'income' ? '+' : '-'}${yen(it.amount)}</div>
-            <button class="del-btn" type="button" title="削除">🗑</button>
+            <div class="tx-right">
+              <div class="tx-amount">${yen(p.amount)}</div>
+              <div class="tx-who">🧾 ${esc(p.payer)}  👤 ${p.targets.length}</div>
+            </div>
           `;
-          row.querySelector('.del-btn').addEventListener('click', () => {
-            items = items.filter(x => x.id !== it.id);
-            renderAll();
+          row.addEventListener('click', () => {
+            if (confirm(`「${p.title}（${yen(p.amount)}）」を削除しますか？`)) {
+              store.payments = store.payments.filter(x => x.id !== p.id);
+              renderDetail();
+            }
           });
-          groupEl.appendChild(row);
+          txList.appendChild(row);
         });
-        container.appendChild(groupEl);
       });
+
+      renderStats(ev, allTx);
+      renderSettlement(ev, allTx);
     }
 
-    function renderStats(monthItems, totalExpense) {
-      const expItems = monthItems.filter(it => it.type === 'expense');
+    function renderStats(ev, txs) {
+      const total = txs.reduce((s, p) => s + Number(p.amount || 0), 0);
       const map = new Map();
-      CATEGORIES.expense.forEach(c => map.set(c.id, 0));
-      expItems.forEach(it => map.set(it.category, (map.get(it.category) || 0) + it.amount));
-
-      const rows = CATEGORIES.expense
-        .map(c => ({ ...c, amount: map.get(c.id) || 0 }))
-        .filter(c => c.amount > 0)
-        .sort((a, b) => b.amount - a.amount);
-
-      let deg = 0;
-      const parts = rows.map(r => {
-        const pct = totalExpense ? (r.amount / totalExpense) * 360 : 0;
-        const seg = `${r.color} ${deg}deg ${deg + pct}deg`;
-        deg += pct;
-        return seg;
-      });
-      document.getElementById('donut').style.background =
-        parts.length ? `conic-gradient(${parts.join(', ')})` : 'var(--line)';
-
-      document.getElementById('statsSummary').innerHTML = rows.length
-        ? `<div style="font-size:12px;color:var(--muted);">最多カテゴリ</div>
-           <div style="font-size:18px;font-weight:800;">${rows[0].icon} ${rows[0].label}</div>
-           <div style="font-size:14px;margin-top:4px;">${yen(rows[0].amount)}（${Math.round((rows[0].amount / totalExpense) * 100)}%）</div>`
-        : '<div style="font-size:13px;color:var(--muted);">支出データがありません</div>';
-
-      document.getElementById('bars').innerHTML = rows.map(r => {
-        const pct = totalExpense ? Math.round((r.amount / totalExpense) * 100) : 0;
-        return `
-          <div class="bar-row">
-            <div class="bar-label"><span>${r.icon} ${r.label}</span><strong>${yen(r.amount)} (${pct}%)</strong></div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${r.color};"></div></div>
-          </div>`;
-      }).join('');
+      txs.forEach(p => map.set(p.category, (map.get(p.category) || 0) + Number(p.amount || 0)));
+      const rows = [...map.entries()].map(([id, amt]) => ({ cat: catOf(id), amt })).sort((a,b) => b.amt - a.amt);
+      document.getElementById('statsBars').innerHTML = rows.length ? rows.map(r => {
+        const pct = total ? Math.round((r.amt / total) * 100) : 0;
+        return `<div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;"><span>${r.cat.icon} ${r.cat.label}</span><span>${yen(r.amt)} (${pct}%)</span></div>
+          <div style="height:8px;background:#efede6;border-radius:999px;overflow:hidden;margin-top:4px;">
+            <div style="width:${pct}%;height:100%;background:var(--gold);"></div>
+          </div>
+        </div>`;
+      }).join('') : '<div class="muted">データがありません</div>';
     }
 
-    function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    function renderSettlement(ev, txs) {
+      const paid = Object.fromEntries(ev.members.map(m => [m, 0]));
+      const share = Object.fromEntries(ev.members.map(m => [m, 0]));
+      txs.forEach(p => {
+        const amt = Number(p.amount || 0);
+        if (paid[p.payer] !== undefined) paid[p.payer] += amt;
+        const targets = p.targets?.length ? p.targets : ev.members;
+        const each = amt / targets.length;
+        targets.forEach(t => { if (share[t] !== undefined) share[t] += each; });
+      });
+
+      document.getElementById('payerSummary').innerHTML = ev.members.map(m =>
+        `<div class="settlement-item"><strong>${esc(m)}</strong><span>立替 ${yen(Math.round(paid[m]))} / 負担 ${yen(Math.round(share[m]))}</span></div>`
+      ).join('');
+
+      const bal = ev.members.map(m => ({ name: m, diff: paid[m] - share[m] }));
+      const debtors = bal.filter(x => x.diff < -1).map(x => ({ ...x, amt: -x.diff }));
+      const creditors = bal.filter(x => x.diff > 1).map(x => ({ ...x, amt: x.diff }));
+      const plans = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const move = Math.min(debtors[i].amt, creditors[j].amt);
+        plans.push(`${debtors[i].name} → ${creditors[j].name}：${yen(Math.round(move))}`);
+        debtors[i].amt -= move; creditors[j].amt -= move;
+        if (debtors[i].amt < 1) i++;
+        if (creditors[j].amt < 1) j++;
+      }
+      document.getElementById('transferPlan').innerHTML = plans.length
+        ? plans.map(txt => `<div class="settlement-item"><strong>${esc(txt)}</strong></div>`).join('')
+        : '<div class="muted">精算不要（または記録なし）</div>';
     }
 
-    /* Tabs */
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const t = btn.dataset.tab;
-        document.getElementById('tab-list').style.display = t === 'list' ? '' : 'none';
-        document.getElementById('tab-stats').style.display = t === 'stats' ? '' : 'none';
-        document.getElementById('tab-drive').style.display = t === 'drive' ? '' : 'none';
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    document.getElementById('backToEvents').addEventListener('click', renderEvents);
+    document.getElementById('filterPayerBtn').addEventListener('click', () => {
+      const ev = store.events.find(e => e.id === activeEventId);
+      const cycle = ['ALL', ...(ev?.members || [])];
+      payerFilter = cycle[(cycle.indexOf(payerFilter) + 1) % cycle.length];
+      renderDetail();
+    });
+    const switchDetailSub = (which) => {
+      document.getElementById('detailHistory').style.display = which === 'history' ? '' : 'none';
+      document.getElementById('detailStats').style.display = which === 'stats' ? '' : 'none';
+      document.getElementById('detailSettle').style.display = which === 'settle' ? '' : 'none';
+    };
+    document.getElementById('showDetailTab').addEventListener('click', () => switchDetailSub('history'));
+    document.getElementById('showStatsTab').addEventListener('click', () => switchDetailSub('stats'));
+    document.getElementById('showSettleTab').addEventListener('click', () => switchDetailSub('settle'));
+    document.getElementById('editMembersBtn').addEventListener('click', () => {
+      const ev = store.events.find(e => e.id === activeEventId);
+      const next = prompt('メンバーをカンマ区切りで入力', (ev.members || []).join(', '));
+      if (!next) return;
+      ev.members = next.split(',').map(s => s.trim()).filter(Boolean);
+      renderDetail();
+    });
+
+    function renderChecklist() {
+      const ev = store.events.find(e => e.id === activeEventId);
+      const list = ev.checklist || [];
+      document.getElementById('checkListItems').innerHTML = list.length ? list.map((c, idx) =>
+        `<div class="settlement-item"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" ${c.done?'checked':''} data-idx="${idx}"><span>${esc(c.text)}</span></label></div>`
+      ).join('') : '<div class="muted">項目はありません</div>';
+      document.querySelectorAll('#checkListItems input').forEach(inp => {
+        inp.addEventListener('change', () => { ev.checklist[inp.dataset.idx].done = inp.checked; saveLocal(); });
+      });
+    }
+    document.querySelectorAll('.dock-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.dataset.dock === 'checklist') {
+          renderChecklist();
+          document.getElementById('checklistModal').classList.add('open');
+        }
       });
     });
-
-    /* Month switch */
-    document.getElementById('prevMonth').addEventListener('click', () => {
-      viewMonth--;
-      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-      renderAll();
+    document.getElementById('closeChecklist').addEventListener('click', () => document.getElementById('checklistModal').classList.remove('open'));
+    document.getElementById('addCheckBtn').addEventListener('click', () => {
+      const inp = document.getElementById('checkInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      const ev = store.events.find(e => e.id === activeEventId);
+      ev.checklist = ev.checklist || [];
+      ev.checklist.push({ text, done: false });
+      inp.value = '';
+      renderChecklist(); saveLocal();
     });
-    document.getElementById('nextMonth').addEventListener('click', () => {
-      viewMonth++;
-      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-      renderAll();
-    });
 
-    /* Sheet & Keypad */
-    const backdrop = document.getElementById('sheetBackdrop');
-    function renderCatGrid() {
+    function openTxModal() {
+      const ev = store.events.find(e => e.id === activeEventId);
+      document.getElementById('txTitle').value = '';
+      document.getElementById('txAmount').value = '';
+      document.getElementById('txDate').value = todayStr();
+      document.getElementById('txMemo').value = '';
+      selectedCat = 'grocery';
+
+      const sel = document.getElementById('txPayer');
+      sel.innerHTML = ev.members.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+
+      const checks = document.getElementById('targetChecks');
+      checks.innerHTML = ev.members.map(m =>
+        `<label class="check-chip"><input type="checkbox" class="target-cb" value="${esc(m)}" checked> ${esc(m)}</label>`
+      ).join('');
+
       const grid = document.getElementById('catGrid');
-      const list = CATEGORIES[currentType];
-      if (!list.some(c => c.id === currentCat)) currentCat = list[0].id;
       grid.innerHTML = '';
-      list.forEach(c => {
-        const el = document.createElement('button');
-        el.type = 'button';
-        el.className = `cat-chip ${c.id === currentCat ? 'active' : ''}`;
-        el.innerHTML = `<span>${c.icon}</span>${c.label}`;
-        el.addEventListener('click', () => { currentCat = c.id; renderCatGrid(); });
-        grid.appendChild(el);
+      CATEGORIES.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cat-item ${c.id === selectedCat ? 'active' : ''}`;
+        btn.innerHTML = `<span>${c.icon}</span>${c.label}`;
+        btn.addEventListener('click', () => {
+          selectedCat = c.id;
+          grid.querySelectorAll('.cat-item').forEach(x => x.classList.remove('active'));
+          btn.classList.add('active');
+        });
+        grid.appendChild(btn);
       });
+      document.getElementById('txModal').classList.add('open');
     }
-    function updateAmountDisplay() {
-      document.getElementById('amountDisplay').textContent = yen(Number(amountStr || 0));
-    }
-    const keys = ['7','8','9','4','5','6','1','2','3','C','0','⌫'];
-    const keypad = document.getElementById('keypad');
-    keys.forEach(k => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'key';
-      b.textContent = k;
-      b.addEventListener('click', () => {
-        if (k === 'C') amountStr = '';
-        else if (k === '⌫') amountStr = amountStr.slice(0, -1);
-        else if (amountStr.length < 8) amountStr = (amountStr === '0' ? '' : amountStr) + k;
-        updateAmountDisplay();
-      });
-      keypad.appendChild(b);
+    document.getElementById('fabAddTx').addEventListener('click', openTxModal);
+    document.getElementById('closeTxModal').addEventListener('click', () => document.getElementById('txModal').classList.remove('open'));
+    document.getElementById('toggleAllTargets').addEventListener('click', () => {
+      const cbs = [...document.querySelectorAll('.target-cb')];
+      const allOn = cbs.every(c => c.checked);
+      cbs.forEach(c => c.checked = !allOn);
     });
-
-    document.querySelectorAll('.seg button').forEach(b => {
-      b.addEventListener('click', () => {
-        document.querySelectorAll('.seg button').forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        currentType = b.dataset.type;
-        renderCatGrid();
-      });
-    });
-
-    document.getElementById('openSheet').addEventListener('click', () => {
-      amountStr = '';
-      document.getElementById('dateInput').value = todayStr();
-      document.getElementById('memoInput').value = '';
-      updateAmountDisplay();
-      renderCatGrid();
-      backdrop.classList.add('open');
-    });
-    document.getElementById('closeSheet').addEventListener('click', () => backdrop.classList.remove('open'));
-    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
-
-    document.getElementById('submitTx').addEventListener('click', () => {
-      const amount = Number(amountStr);
+    document.getElementById('saveTxBtn').addEventListener('click', () => {
+      const amount = Number(document.getElementById('txAmount').value);
       if (!amount) return;
-      const date = document.getElementById('dateInput').value || todayStr();
-      const memo = document.getElementById('memoInput').value.trim() || findCat(currentType, currentCat).label;
-      items.push({ id: `${Date.now()}_${Math.random().toString(36).slice(2,6)}`, type: currentType, category: currentCat, date, memo, amount });
-      const [y, m] = date.split('-').map(Number);
-      viewYear = y; viewMonth = m - 1;
-      backdrop.classList.remove('open');
-      renderAll();
+      const ev = store.events.find(e => e.id === activeEventId);
+      const title = document.getElementById('txTitle').value.trim() || catOf(selectedCat).label;
+      const payer = document.getElementById('txPayer').value;
+      const targets = [...document.querySelectorAll('.target-cb:checked')].map(c => c.value);
+      store.payments.push({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
+        eventId: ev.id,
+        title,
+        amount,
+        payer,
+        targets: targets.length ? targets : [...ev.members],
+        date: document.getElementById('txDate').value || todayStr(),
+        memo: document.getElementById('txMemo').value.trim(),
+        category: selectedCat
+      });
+      document.getElementById('txModal').classList.remove('open');
+      renderDetail();
     });
 
-    /* JSON Backup */
-    document.getElementById('exportJson').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `kakeibo_${todayStr()}.json`;
-      a.click();
+    document.getElementById('newEventBtn').addEventListener('click', () => {
+      document.getElementById('evTitle').value = '';
+      document.getElementById('evStart').value = todayStr();
+      document.getElementById('evEnd').value = todayStr();
+      document.getElementById('eventModal').classList.add('open');
     });
-    document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importFile').click());
-    document.getElementById('importFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      items = normalizeItems(JSON.parse(await file.text()));
-      renderAll();
-      setStatus('JSONを読み込みました');
+    document.getElementById('closeEventModal').addEventListener('click', () => document.getElementById('eventModal').classList.remove('open'));
+    document.getElementById('saveEventBtn').addEventListener('click', () => {
+      const title = document.getElementById('evTitle').value.trim();
+      if (!title) return;
+      const members = document.getElementById('evMembers').value.split(',').map(s => s.trim()).filter(Boolean);
+      const ev = {
+        id: `ev_${Date.now()}`,
+        title,
+        start: document.getElementById('evStart').value || todayStr(),
+        end: document.getElementById('evEnd').value || todayStr(),
+        members: members.length ? members : ['翔太郎', 'あゆみ'],
+        checklist: []
+      };
+      store.events.unshift(ev);
+      activeEventId = ev.id;
+      document.getElementById('eventModal').classList.remove('open');
+      renderDetail();
     });
 
-    /* Google Drive (appDataFolder) */
+    const openSync = (tab = 'drive') => {
+      switchAdminTab(tab);
+      document.getElementById('syncModal').classList.add('open');
+    };
+    const switchAdminTab = (tab) => {
+      const isDrive = tab === 'drive';
+      document.getElementById('adminTabDrive').classList.toggle('active', isDrive);
+      document.getElementById('adminTabGuide').classList.toggle('active', !isDrive);
+      document.getElementById('adminPanelDrive').style.display = isDrive ? '' : 'none';
+      document.getElementById('adminPanelGuide').style.display = isDrive ? 'none' : '';
+    };
+    document.getElementById('openSyncFromEvents').addEventListener('click', () => openSync('drive'));
+    document.getElementById('openSyncFromDetail').addEventListener('click', () => openSync('drive'));
+    document.getElementById('adminTabDrive').addEventListener('click', () => switchAdminTab('drive'));
+    document.getElementById('adminTabGuide').addEventListener('click', () => switchAdminTab('guide'));
+    document.getElementById('closeSyncModal').addEventListener('click', () => document.getElementById('syncModal').classList.remove('open'));
+
+    document.getElementById('copyRepoBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(REPO_URL);
+        document.getElementById('guideCopyStatus').textContent = 'リポジトリURLをコピーしました';
+      } catch {
+        document.getElementById('guideCopyStatus').textContent = REPO_URL;
+      }
+    });
+
     function connectDrive() {
       return new Promise((resolve, reject) => {
         const cid = clientIdEl.value.trim();
         if (!cid) return reject(new Error('クライアントIDを入れてください'));
         if (!window.google?.accounts?.oauth2) return reject(new Error('認証の読み込み待ちです'));
         const client = google.accounts.oauth2.initTokenClient({
-          client_id: cid,
-          scope: SCOPE,
+          client_id: cid, scope: SCOPE,
           callback: (r) => r.error ? reject(new Error(r.error)) : (token = r.access_token, resolve(token))
         });
         client.requestAccessToken({ prompt: 'consent' });
       });
     }
-
     async function findFileId() {
       const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
       const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}`, {
@@ -695,46 +826,44 @@
       const data = await res.json();
       return data.files?.[0]?.id || null;
     }
-
-    document.getElementById('connect').addEventListener('click', async () => {
-      try { setStatus('接続中...'); await connectDrive(); setStatus('接続OK'); }
-      catch (e) { setStatus('エラー: ' + e.message); }
+    document.getElementById('connectDriveBtn').addEventListener('click', async () => {
+      try { setDriveStatus('接続中...'); await connectDrive(); setDriveStatus('接続OK'); }
+      catch (e) { setDriveStatus('エラー: ' + e.message); }
     });
-
-    document.getElementById('save').addEventListener('click', async () => {
+    document.getElementById('saveDriveBtn').addEventListener('click', async () => {
       try {
         if (!token) await connectDrive();
-        setStatus('保存中...');
+        setDriveStatus('保存中...');
         const fileId = await findFileId();
         const meta = fileId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ['appDataFolder'] };
         const form = new FormData();
         form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
-        form.append('file', new Blob([JSON.stringify(items)], { type: 'application/json' }));
+        form.append('file', new Blob([JSON.stringify(store)], { type: 'application/json' }));
         const url = fileId
           ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
           : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
         const res = await fetch(url, { method: fileId ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
         if (!res.ok) throw new Error('保存失敗 ' + res.status);
-        setStatus('Googleドライブに保存しました');
-      } catch (e) { setStatus('エラー: ' + e.message); }
+        setDriveStatus('Googleドライブに保存しました');
+      } catch (e) { setDriveStatus('エラー: ' + e.message); }
     });
-
-    document.getElementById('load').addEventListener('click', async () => {
+    document.getElementById('loadDriveBtn').addEventListener('click', async () => {
       try {
         if (!token) await connectDrive();
-        setStatus('復元中...');
+        setDriveStatus('復元中...');
         const fileId = await findFileId();
-        if (!fileId) return setStatus('バックアップが見つかりません');
+        if (!fileId) return setDriveStatus('バックアップが見つかりません');
         const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        items = normalizeItems(await res.json());
-        renderAll();
-        setStatus('復元しました');
-      } catch (e) { setStatus('エラー: ' + e.message); }
+        store = migrateStore(await res.json());
+        activeEventId = store.events[0]?.id || null;
+        renderEvents();
+        setDriveStatus('復元しました');
+      } catch (e) { setDriveStatus('エラー: ' + e.message); }
     });
 
-    renderAll();
+    renderEvents();
   </script>
 </body>
 </html>
