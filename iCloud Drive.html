@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>家計簿（Drive保存版）</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body { font-family: sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; }
+    .box { border: 1px solid #ccc; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    input, button { padding: 8px 10px; margin: 4px 0; font-size: 16px; }
+    input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; }
+    ul { padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <h1>家計簿</h1>
+
+  <div class="box">
+    <h3>入力</h3>
+    <input id="memo" type="text" placeholder="内容（例：スーパー）">
+    <input id="amount" type="number" placeholder="金額（例：1200）">
+    <button id="add" type="button">追加</button>
+    <ul id="list"></ul>
+    <div>合計: <strong id="total">0</strong> 円</div>
+  </div>
+
+  <div class="box">
+    <h3>Googleドライブ連携</h3>
+    <input id="clientId" type="text" placeholder="クライアントIDを貼り付け">
+    <button id="connect" type="button">ドライブ接続</button>
+    <button id="save" type="button">今すぐ保存</button>
+    <button id="load" type="button">ドライブから復元</button>
+    <div id="status" style="margin-top:8px; font-size:14px;">未接続</div>
+  </div>
+
+  <script>
+    const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+    const FILE_NAME = 'kakeibo_backup.json';
+    let token = null;
+    let items = JSON.parse(localStorage.getItem('kakeibo_items') || '[]');
+
+    const clientIdEl = document.getElementById('clientId');
+    clientIdEl.value = localStorage.getItem('kakeibo_client_id') || '';
+    clientIdEl.addEventListener('change', () => {
+      localStorage.setItem('kakeibo_client_id', clientIdEl.value.trim());
+    });
+
+    const setStatus = (msg) => { document.getElementById('status').textContent = msg; };
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      let sum = 0;
+      items.forEach((it) => {
+        sum += Number(it.amount) || 0;
+        const li = document.createElement('li');
+        li.textContent = `${it.memo}: ${it.amount}円`;
+        list.appendChild(li);
+      });
+      document.getElementById('total').textContent = sum;
+      localStorage.setItem('kakeibo_items', JSON.stringify(items));
+    }
+
+    document.getElementById('add').addEventListener('click', () => {
+      const memo = document.getElementById('memo').value.trim();
+      const amount = Number(document.getElementById('amount').value);
+      if (!memo || !amount) return;
+      items.push({ memo, amount });
+      document.getElementById('memo').value = '';
+      document.getElementById('amount').value = '';
+      render();
+    });
+
+    function connectDrive() {
+      return new Promise((resolve, reject) => {
+        const cid = clientIdEl.value.trim();
+        if (!cid) return reject(new Error('クライアントIDを入れてください'));
+        if (!window.google?.accounts?.oauth2) return reject(new Error('認証の読み込み待ちです'));
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: cid,
+          scope: SCOPE,
+          callback: (r) => r.error ? reject(new Error(r.error)) : (token = r.access_token, resolve(token))
+        });
+        client.requestAccessToken({ prompt: 'consent' });
+      });
+    }
+
+    async function findFileId() {
+      const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      return data.files?.[0]?.id || null;
+    }
+
+    document.getElementById('connect').addEventListener('click', async () => {
+      try { setStatus('接続中...'); await connectDrive(); setStatus('接続OK'); }
+      catch (e) { setStatus('エラー: ' + e.message); }
+    });
+
+    document.getElementById('save').addEventListener('click', async () => {
+      try {
+        if (!token) await connectDrive();
+        setStatus('保存中...');
+        const fileId = await findFileId();
+        const meta = fileId ? { name: FILE_NAME } : { name: FILE_NAME, parents: ['appDataFolder'] };
+        const form = new FormData();
+        form.append('metadata', new Blob([JSON.stringify(meta)], { type: 'application/json' }));
+        form.append('file', new Blob([JSON.stringify(items)], { type: 'application/json' }));
+        const url = fileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+          : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+        const res = await fetch(url, { method: fileId ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+        if (!res.ok) throw new Error('保存失敗 ' + res.status);
+        setStatus('Googleドライブに保存しました');
+      } catch (e) { setStatus('エラー: ' + e.message); }
+    });
+
+    document.getElementById('load').addEventListener('click', async () => {
+      try {
+        if (!token) await connectDrive();
+        setStatus('復元中...');
+        const fileId = await findFileId();
+        if (!fileId) return setStatus('バックアップが見つかりません');
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        items = await res.json();
+        render();
+        setStatus('復元しました');
+      } catch (e) { setStatus('エラー: ' + e.message); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
