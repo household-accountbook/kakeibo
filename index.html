@@ -98,23 +98,11 @@
     .tx-who { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
     .fab-plus {
-      position: fixed; right: 20px; bottom: calc(84px + env(safe-area-inset-bottom));
+      position: fixed; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom));
       width: 60px; height: 60px; border-radius: 999px; border: 0;
       background: var(--gold); color: #fff; font-size: 32px; font-weight: 500;
       box-shadow: 0 10px 22px rgba(180, 142, 42, 0.35); cursor: pointer; z-index: 20;
     }
-    .bottom-dock {
-      position: fixed; left: 50%; transform: translateX(-50%);
-      bottom: calc(14px + env(safe-area-inset-bottom));
-      background: var(--card); border-radius: 999px; padding: 6px;
-      box-shadow: 0 10px 28px rgba(0,0,0,0.12);
-      display: flex; gap: 4px; z-index: 25;
-    }
-    .dock-btn {
-      border: 0; background: transparent; padding: 10px 24px; border-radius: 999px;
-      font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer;
-    }
-    .dock-btn.active { background: var(--gold-soft); color: #8d6b13; }
 
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.38);
@@ -211,7 +199,7 @@
     <section id="viewDetail" style="display:none;">
       <div class="topbar">
         <button class="icon-circle" id="backToEvents" type="button">‹</button>
-        <button class="icon-circle" id="openSyncFromDetail" type="button" title="管理者・連携">☁</button>
+        <span style="width:42px;"></span>
       </div>
       <div class="event-hero-title"><span id="detailIcon">💴</span><span id="detailTitle">生活費</span></div>
       <div class="event-range" id="detailRange"></div>
@@ -251,25 +239,6 @@
   </div>
 
   <button class="fab-plus" id="fabAddTx" type="button" style="display:none;" aria-label="記録を追加">＋</button>
-
-  <div class="bottom-dock" id="bottomDock" style="display:none;">
-    <button class="dock-btn active" data-dock="history" type="button">＄ 割り勘</button>
-    <button class="dock-btn" data-dock="checklist" type="button">☰ チェックリスト</button>
-  </div>
-
-  <div class="modal-bg" id="checklistModal">
-    <div class="sheet">
-      <div class="sheet-head">
-        <strong>チェックリスト</strong>
-        <button class="icon-circle" id="closeChecklist" type="button">✕</button>
-      </div>
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <input id="checkInput" type="text" placeholder="買うもの・やること" style="flex:1;padding:12px;border:0;border-radius:12px;background:#fff;font-size:15px;">
-        <button class="submit-gold" id="addCheckBtn" type="button" style="width:auto;padding:0 18px;">追加</button>
-      </div>
-      <div class="card" id="checkListItems"></div>
-    </div>
-  </div>
 
   <div class="modal-bg" id="txModal">
     <div class="sheet">
@@ -449,8 +418,7 @@
             title: `生活費（${y}年${now.getMonth()+1}月）`,
             start: `${y}-${m}-01`,
             end: `${y}-${m}-${String(lastDay).padStart(2,'0')}`,
-            members: ['翔太郎', 'あゆみ'],
-            checklist: []
+            members: ['翔太郎', 'あゆみ']
           }
         ],
         payments: []
@@ -505,7 +473,6 @@
       document.getElementById('viewEvents').style.display = '';
       document.getElementById('viewDetail').style.display = 'none';
       document.getElementById('fabAddTx').style.display = 'none';
-      document.getElementById('bottomDock').style.display = 'none';
 
       const list = document.getElementById('eventList');
       list.innerHTML = '';
@@ -533,7 +500,6 @@
       document.getElementById('viewEvents').style.display = 'none';
       document.getElementById('viewDetail').style.display = '';
       document.getElementById('fabAddTx').style.display = '';
-      document.getElementById('bottomDock').style.display = 'flex';
 
       document.getElementById('detailTitle').textContent = ev.title;
       document.getElementById('detailRange').textContent = `${ev.start.replaceAll('-','.')} 〜 ${ev.end.replaceAll('-','.')}`;
@@ -664,36 +630,6 @@
       renderDetail();
     });
 
-    function renderChecklist() {
-      const ev = store.events.find(e => e.id === activeEventId);
-      const list = ev.checklist || [];
-      document.getElementById('checkListItems').innerHTML = list.length ? list.map((c, idx) =>
-        `<div class="settlement-item"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" ${c.done?'checked':''} data-idx="${idx}"><span>${esc(c.text)}</span></label></div>`
-      ).join('') : '<div class="muted">項目はありません</div>';
-      document.querySelectorAll('#checkListItems input').forEach(inp => {
-        inp.addEventListener('change', () => { ev.checklist[inp.dataset.idx].done = inp.checked; saveLocal(); });
-      });
-    }
-    document.querySelectorAll('.dock-btn').forEach(b => {
-      b.addEventListener('click', () => {
-        if (b.dataset.dock === 'checklist') {
-          renderChecklist();
-          document.getElementById('checklistModal').classList.add('open');
-        }
-      });
-    });
-    document.getElementById('closeChecklist').addEventListener('click', () => document.getElementById('checklistModal').classList.remove('open'));
-    document.getElementById('addCheckBtn').addEventListener('click', () => {
-      const inp = document.getElementById('checkInput');
-      const text = inp.value.trim();
-      if (!text) return;
-      const ev = store.events.find(e => e.id === activeEventId);
-      ev.checklist = ev.checklist || [];
-      ev.checklist.push({ text, done: false });
-      inp.value = '';
-      renderChecklist(); saveLocal();
-    });
-
     function openTxModal() {
       const ev = store.events.find(e => e.id === activeEventId);
       document.getElementById('txTitle').value = '';
@@ -771,8 +707,7 @@
         title,
         start: document.getElementById('evStart').value || todayStr(),
         end: document.getElementById('evEnd').value || todayStr(),
-        members: members.length ? members : ['翔太郎', 'あゆみ'],
-        checklist: []
+        members: members.length ? members : ['翔太郎', 'あゆみ']
       };
       store.events.unshift(ev);
       activeEventId = ev.id;
@@ -792,7 +727,6 @@
       document.getElementById('adminPanelGuide').style.display = isDrive ? 'none' : '';
     };
     document.getElementById('openSyncFromEvents').addEventListener('click', () => openSync('drive'));
-    document.getElementById('openSyncFromDetail').addEventListener('click', () => openSync('drive'));
     document.getElementById('adminTabDrive').addEventListener('click', () => switchAdminTab('drive'));
     document.getElementById('adminTabGuide').addEventListener('click', () => switchAdminTab('guide'));
     document.getElementById('closeSyncModal').addEventListener('click', () => document.getElementById('syncModal').classList.remove('open'));
