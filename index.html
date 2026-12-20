@@ -265,6 +265,21 @@
 
   <button class="fab-plus" id="fabAddTx" type="button" style="display:none;" aria-label="記録を追加">＋</button>
 
+    <div class="settle-screen" id="settleScreen" aria-hidden="true">
+    <div class="settle-top">
+      <button class="settle-close" id="closeSettleScreen" type="button" aria-label="閉じる">✕</button>
+      <div class="settle-title">精算</div>
+      <div class="settle-pill-spacer"></div>
+    </div>
+    <div id="settleStatusBadge"></div>
+    <div class="settle-section-label">送金する</div>
+    <div class="settle-list" id="transferPlan"></div>
+    <div class="settle-footer">
+      <button class="line-share-btn" id="shareLineBtn" type="button">LINEなどで共有</button>
+      <button class="complete-settle-btn" id="completeSettleBtn" type="button">精算完了にする</button>
+      <div class="muted" id="settleShareMsg" style="margin-top:6px;"></div>
+    </div>
+  </div>
   <div class="modal-bg" id="txModal">
     <div class="sheet">
       <div class="sheet-head">
