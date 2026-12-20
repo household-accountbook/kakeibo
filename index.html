@@ -611,37 +611,93 @@
       }).join('') : '<div class="muted">データがありません</div>';
     }
 
-    function renderSettlement(ev, txs) {
-      const paid = Object.fromEntries(ev.members.map(m => [m, 0]));
-      const share = Object.fromEntries(ev.members.map(m => [m, 0]));
-      txs.forEach(p => {
-        const amt = Number(p.amount || 0);
-        if (paid[p.payer] !== undefined) paid[p.payer] += amt;
-        const targets = p.targets?.length ? p.targets : ev.members;
-        const each = amt / targets.length;
-        targets.forEach(t => { if (share[t] !== undefined) share[t] += each; });
-      });
+function renderSettlement(ev, txs) {
+  const payerEl = document.getElementById('payerSummary');
+  const planEl = document.getElementById('transferPlan');
+  const badgeEl = document.getElementById('settleStatusBadge');
+  const members = (ev && Array.isArray(ev.members) && ev.members.length >= 2) ? ev.members : ['A', 'B'];
+  const escFn = typeof esc === 'function' ? esc : (s => String(s ?? ''));
+  const yenFn = typeof yen === 'function' ? yen : (n => `¥${Number(n || 0).toLocaleString()}`);
 
-      document.getElementById('payerSummary').innerHTML = ev.members.map(m =>
-        `<div class="settlement-item"><strong>${esc(m)}</strong><span>立替 ${yen(Math.round(paid[m]))} / 負担 ${yen(Math.round(share[m]))}</span></div>`
-      ).join('');
+  const paid = Object.fromEntries(members.map(m => [m, 0]));
+  const share = Object.fromEntries(members.map(m => [m, 0]));
+  (txs || []).forEach(p => {
+    const amt = Number(p.amount || 0);
+    if (paid[p.payer] !== undefined) paid[p.payer] += amt;
+    const targets = (p.targets && p.targets.length) ? p.targets : members;
+    const each = amt / targets.length;
+    targets.forEach(t => { if (share[t] !== undefined) share[t] += each; });
+  });
 
-      const bal = ev.members.map(m => ({ name: m, diff: paid[m] - share[m] }));
-      const debtors = bal.filter(x => x.diff < -1).map(x => ({ ...x, amt: -x.diff }));
-      const creditors = bal.filter(x => x.diff > 1).map(x => ({ ...x, amt: x.diff }));
-      const plans = [];
-      let i = 0, j = 0;
-      while (i < debtors.length && j < creditors.length) {
-        const move = Math.min(debtors[i].amt, creditors[j].amt);
-        plans.push(`${debtors[i].name} → ${creditors[j].name}：${yen(Math.round(move))}`);
-        debtors[i].amt -= move; creditors[j].amt -= move;
-        if (debtors[i].amt < 1) i++;
-        if (creditors[j].amt < 1) j++;
-      }
-      document.getElementById('transferPlan').innerHTML = plans.length
-        ? plans.map(txt => `<div class="settlement-item"><strong>${esc(txt)}</strong></div>`).join('')
-        : '<div class="muted">精算不要（または記録なし）</div>';
+  if (payerEl) {
+    payerEl.innerHTML = members.map(m =>
+      `<div class="settlement-item"><strong>${escFn(m)}</strong><span>立替 ${yenFn(Math.round(paid[m]))}</span></div>`
+    ).join('');
+  }
+
+  const evId = (ev && ev.id) ? ev.id : 'default';
+  const doneKey = `kakeibo_settle_done_${evId}`;
+  const completedKey = `kakeibo_settle_completed_${evId}`;
+  const doneMap = JSON.parse(localStorage.getItem(doneKey) || '{}');
+  if (badgeEl) {
+    badgeEl.innerHTML = localStorage.getItem(completedKey) === '1'
+      ? '<div class="complete-badge">精算完了</div>'
+      : '';
+  }
+
+  const bal = members.map(m => ({ name: m, diff: paid[m] - share[m] }));
+  const debtors = bal.filter(x => x.diff < -1).map(x => ({ ...x, amt: -x.diff }));
+  const creditors = bal.filter(x => x.diff > 1).map(x => ({ ...x, amt: x.diff }));
+  const transfers = [];
+  let i = 0, j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const move = Math.min(debtors[i].amt, creditors[j].amt);
+    if (Math.round(move) > 0) {
+      transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(move) });
     }
+    debtors[i].amt -= move;
+    creditors[j].amt -= move;
+    if (debtors[i].amt < 1) i++;
+    if (creditors[j].amt < 1) j++;
+  }
+
+  if (!planEl) return;
+  if (!transfers.length) {
+    planEl.innerHTML = '<div class="muted">精算不要（または記録なし）</div>';
+    return;
+  }
+
+  planEl.innerHTML = transfers.map((t, idx) => {
+    const key = `${t.from}->${t.to}:${t.amount}:${idx}`;
+    const done = !!doneMap[key];
+    return `
+      <div class="transfer-card">
+        <div class="transfer-avatars">
+          <div class="avatar-dot avatar-from">${escFn(String(t.from).slice(0, 1))}</div>
+          <div class="avatar-arrow">→</div>
+          <div class="avatar-dot avatar-to">${escFn(String(t.to).slice(0, 1))}</div>
+        </div>
+        <div class="transfer-info">
+          <div class="transfer-route">${escFn(t.from)} → ${escFn(t.to)}</div>
+          <div class="transfer-amt">${yenFn(t.amount)}</div>
+        </div>
+        <button class="done-pill-btn ${done ? 'is-done' : ''}" type="button" data-settle-key="${escFn(key)}">
+          ${done ? '済み' : '済にする'}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  planEl.querySelectorAll('[data-settle-key]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.getAttribute('data-settle-key');
+      const cur = JSON.parse(localStorage.getItem(doneKey) || '{}');
+      cur[k] = !cur[k];
+      localStorage.setItem(doneKey, JSON.stringify(cur));
+      renderSettlement(ev, txs);
+    });
+  });
+}
 
     function esc(s) {
       return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
