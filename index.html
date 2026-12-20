@@ -184,6 +184,29 @@
     }
     .settlement-item:last-child { border-bottom: 0; }
     .muted { color: var(--muted); font-size: 13px; }
+    .settle-screen { position: fixed; inset: 0; z-index: 60; background: #fff; display: none; flex-direction: column; padding: calc(14px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom)); max-width: 540px; margin: 0 auto; }
+.settle-screen.open { display: flex; }
+.settle-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.settle-close { width: 48px; height: 48px; border-radius: 999px; border: 0; background: #f5f4f0; color: #222; font-size: 20px; cursor: pointer; }
+.settle-title { font-size: 18px; font-weight: 800; }
+.settle-pill-spacer { width: 92px; height: 42px; border-radius: 999px; background: #f5f4f0; }
+.settle-section-label { font-size: 20px; font-weight: 800; margin: 0 0 14px; color: #1c1e21; }
+.settle-list { flex: 1; overflow-y: auto; }
+.transfer-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #faf9f6; border-radius: 20px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); }
+.transfer-avatars { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.avatar-dot { width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #3a3d42; }
+.avatar-from { background: #f7dce3; }
+.avatar-to { background: #e3eaf7; }
+.avatar-arrow { color: #9aa0a6; font-size: 14px; font-weight: 700; }
+.transfer-info { flex: 1; min-width: 0; }
+.transfer-route { font-size: 13px; color: #6c7075; font-weight: 600; }
+.transfer-amt { font-size: 21px; font-weight: 800; color: #1f2328; margin-top: 2px; }
+.done-pill-btn { border: 0; border-radius: 999px; padding: 11px 18px; background: #d8b24c; color: #fff; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.done-pill-btn.is-done { background: #eceae4; color: #6c7075; }
+.settle-footer { padding-top: 12px; text-align: center; }
+.line-share-btn { width: 100%; border: 0; border-radius: 16px; padding: 16px; background: #d8b24c; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; margin-bottom: 14px; }
+.complete-settle-btn { border: 0; background: transparent; color: #3b3e42; font-size: 16px; font-weight: 700; cursor: pointer; padding: 8px 16px; }
+.complete-badge { display: inline-block; background: #fbf6e6; color: #8d6b13; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800; margin-bottom: 12px; }
   </style>
 </head>
 <body>
